@@ -1,0 +1,53 @@
+### Pruebas rapidas de los endpoints (IntelliJ HTTP Client o extension "REST Client" de VS Code)
+
+### ---------- USUARIOS :8081 ----------
+POST http://localhost:8081/api/usuarios/login
+Content-Type: application/json
+
+{ "usuario": "inspector", "clave": "1234" }
+
+###
+GET http://localhost:8081/api/usuarios
+
+### ---------- ESPACIOS :8082 ----------
+GET http://localhost:8082/api/espacios
+
+###
+POST http://localhost:8082/api/espacios
+Content-Type: application/json
+
+{ "nombre": "Sala de Música", "tipo": "Apoyo", "descripcion": "Sala con instrumentos",
+  "ubicacion": "Primer piso", "capacidadMax": 20, "horaApertura": "08:00", "horaCierre": "16:00",
+  "estado": "DISPONIBLE" }
+
+###
+POST http://localhost:8082/api/bloqueos
+Content-Type: application/json
+
+{ "espacioId": 1, "fecha": "2026-12-10", "horaInicio": "09:00", "horaFin": "11:00", "motivo": "Mantención equipos" }
+
+###
+GET http://localhost:8082/api/bloqueos
+
+### ---------- RESERVAS :8083 ----------
+POST http://localhost:8083/api/reservas
+Content-Type: application/json
+
+{ "espacioId": 1, "usuarioId": 2, "espacioNombre": "Laboratorio de Computación", "solicitanteNombre": "Docente Demo 1",
+  "fecha": "2026-12-10", "horaInicio": "13:00", "horaFin": "14:30", "actividad": "Clase de programación",
+  "cursoGrupo": "3°A", "asistentes": 25, "observaciones": "" }
+
+###
+GET http://localhost:8083/api/reservas?estado=PENDIENTE
+
+###
+PUT http://localhost:8083/api/reservas/1/resolver
+Content-Type: application/json
+
+{ "estado": "ACEPTADA", "justificacion": "", "adminId": 1 }
+
+###
+GET http://localhost:8083/api/notificaciones/usuario/2
+
+###
+GET http://localhost:8083/api/notificaciones/usuario/2/no-leidas
