@@ -23,6 +23,9 @@ import com.example.reservasespacios.ui.screens.LoginScreen
 import com.example.reservasespacios.ui.screens.MisSolicitudesScreen
 import com.example.reservasespacios.ui.screens.NotificacionesScreen
 import com.example.reservasespacios.ui.screens.NuevaReservaScreen
+import com.example.reservasespacios.ui.screens.PerfilScreen
+import com.example.reservasespacios.ui.screens.RecuperarClaveScreen
+import com.example.reservasespacios.ui.screens.RegistroScreen
 import com.example.reservasespacios.util.SesionActual
 
 @Composable
@@ -45,8 +48,19 @@ fun AppNavGraph() {
                         navController.navigate(destino) {
                             popUpTo("login") { inclusive = true }
                         }
-                    }
+                    },
+                    onIrARegistro = { navController.navigate("registro") },
+                    onIrARecuperarClave = { navController.navigate("recuperar_clave") }
                 )
+            }
+            composable("registro") {
+                RegistroScreen(onVolver = { navController.popBackStack() })
+            }
+            composable("recuperar_clave") {
+                RecuperarClaveScreen(onVolver = { navController.popBackStack() })
+            }
+            composable("perfil") {
+                PerfilScreen(onVolver = { navController.popBackStack() })
             }
             composable("catalogo") {
                 CatalogoScreen(
@@ -55,9 +69,10 @@ fun AppNavGraph() {
                     },
                     onMisSolicitudes = { navController.navigate("mis_solicitudes") },
                     onNotificaciones = { navController.navigate("notificaciones") },
+                    onBloqueos = { navController.navigate("bloqueos") },
+                    onPerfil = { navController.navigate("perfil") },
                     onCerrarSesion = {
-                        SesionActual.usuarioId = 0
-                        SesionActual.perfil = ""
+                        SesionActual.limpiar()
                         navController.navigate("login") {
                             popUpTo("catalogo") { inclusive = true }
                         }
@@ -84,9 +99,9 @@ fun AppNavGraph() {
                 AdminScreen(
                     onEspacios = { navController.navigate("admin_espacios") },
                     onBloqueos = { navController.navigate("bloqueos") },
+                    onPerfil = { navController.navigate("perfil") },
                     onCerrarSesion = {
-                        SesionActual.usuarioId = 0
-                        SesionActual.perfil = ""
+                        SesionActual.limpiar()
                         navController.navigate("login") {
                             popUpTo("admin") { inclusive = true }
                         }

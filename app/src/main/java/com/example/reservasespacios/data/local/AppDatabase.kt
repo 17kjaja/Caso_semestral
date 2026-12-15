@@ -47,10 +47,11 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private fun cargarDatosFicticios(db: SupportSQLiteDatabase) {
-            // Usuarios ficticios (clave de prueba: 1234)
-            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('Inspector Demo', 'inspector', '1234', 'ADMIN')")
-            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('Docente Demo 1', 'docente1', '1234', 'SOLICITANTE')")
-            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('UTP Demo', 'utp1', '1234', 'SOLICITANTE')")
+            // 4 Roles diferenciados (clave de prueba: 1234)
+            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('Inspector General', 'inspector', '1234', 'ADMIN')")
+            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('Jefa UTP', 'utp1', '1234', 'UTP')")
+            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('Docente Ciencias', 'docente1', '1234', 'DOCENTE')")
+            db.execSQL("INSERT INTO usuarios (nombre, usuario, clave, perfil) VALUES ('Coordinadora PIE', 'pie1', '1234', 'PIE')")
 
             // Espacios ficticios
             db.execSQL("INSERT INTO espacios (nombre, tipo, descripcion, ubicacion, capacidadMax, horaApertura, horaCierre, estado) VALUES ('Laboratorio de Computación', 'Laboratorio', 'Sala con 30 computadores', 'Primer piso', 30, '08:00', '17:00', 'DISPONIBLE')")

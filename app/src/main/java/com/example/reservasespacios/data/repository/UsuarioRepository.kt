@@ -2,30 +2,31 @@ package com.example.reservasespacios.data.repository
 
 import com.example.reservasespacios.data.local.UsuarioDao
 import com.example.reservasespacios.data.local.UsuarioEntity
-import com.example.reservasespacios.data.remote.RetrofitClient
-import com.example.reservasespacios.data.remote.api.UsuarioApi
-import com.example.reservasespacios.data.remote.dto.LoginRequest
 
-class UsuarioRepository(
-    private val dao: UsuarioDao,
-    private val api: UsuarioApi = RetrofitClient.usuarioApi
-) {
-    suspend fun iniciarSesion(usuario: String, clave: String): UsuarioEntity? {
-        return try {
-            val dto = api.login(LoginRequest(usuario.trim(), clave))
-            val entity = UsuarioEntity(
-                id = dto.id ?: 0,
-                nombre = dto.nombre,
-                usuario = dto.usuario,
+class UsuarioRepository(private val dao: UsuarioDao) {
+
+    suspend fun iniciarSesion(usuario: String, clave: String): UsuarioEntity? =
+        dao.iniciarSesion(usuario, clave)
+
+    suspend fun buscarPorUsuario(usuario: String): UsuarioEntity? =
+        dao.buscarPorUsuario(usuario)
+
+    suspend fun buscarPorId(id: Int): UsuarioEntity? =
+        dao.buscarPorId(id)
+
+    suspend fun registrar(nombre: String, usuario: String, clave: String, perfil: String): Long =
+        dao.insertar(
+            UsuarioEntity(
+                nombre = nombre.trim(),
+                usuario = usuario.trim(),
                 clave = clave,
-                perfil = dto.perfil
+                perfil = perfil
             )
-            try {
-                dao.insertar(entity)
-            } catch (_: Exception) { }
-            entity
-        } catch (_: Exception) {
-            dao.iniciarSesion(usuario, clave)
-        }
-    }
+        )
+
+    suspend fun recuperarClave(usuario: String, nuevaClave: String): Boolean =
+        dao.actualizarClave(usuario.trim(), nuevaClave) > 0
+
+    suspend fun actualizarPerfil(id: Int, nombre: String, clave: String): Boolean =
+        dao.actualizarPerfil(id, nombre.trim(), clave) > 0
 }

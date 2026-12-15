@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -43,6 +44,7 @@ import com.example.reservasespacios.viewmodel.AdminViewModel
 fun AdminScreen(
     onEspacios: () -> Unit,
     onBloqueos: () -> Unit,
+    onPerfil: () -> Unit,
     onCerrarSesion: () -> Unit,
     viewModel: AdminViewModel = viewModel()
 ) {
@@ -54,13 +56,16 @@ fun AdminScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Pendientes") },
+                title = { Text("Pendientes (ADMIN)") },
                 actions = {
                     IconButton(onClick = onEspacios) {
                         Icon(Icons.Default.MeetingRoom, contentDescription = "Gestionar espacios")
                     }
                     IconButton(onClick = onBloqueos) {
                         Icon(Icons.Default.Block, contentDescription = "Bloquear horarios")
+                    }
+                    IconButton(onClick = onPerfil) {
+                        Icon(Icons.Default.AccountCircle, contentDescription = "Mi perfil")
                     }
                     IconButton(onClick = onCerrarSesion) {
                         Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión")

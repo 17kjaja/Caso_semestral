@@ -2,11 +2,11 @@ package com.example.reservasespacios.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import com.example.reservasespacios.util.SesionActual
 import androidx.lifecycle.viewModelScope
 import com.example.reservasespacios.data.local.AppDatabase
 import com.example.reservasespacios.data.repository.UsuarioRepository
 import com.example.reservasespacios.domain.validation.LoginValidator
+import com.example.reservasespacios.util.SesionActual
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +57,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(cargando = false, errorGeneral = "Usuario o clave incorrectos") }
             } else {
                 SesionActual.usuarioId = usuario.id
+                SesionActual.nombre = usuario.nombre
+                SesionActual.usuario = usuario.usuario
                 SesionActual.perfil = usuario.perfil
                 _uiState.update { it.copy(cargando = false, perfilLogueado = usuario.perfil) }
             }
