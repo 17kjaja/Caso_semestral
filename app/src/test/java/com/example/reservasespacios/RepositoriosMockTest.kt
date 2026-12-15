@@ -20,23 +20,19 @@ class RepositoriosMockTest {
     @Test
     fun usuarioRepository_loginExitosoYFallbackOffline() = runTest {
         val dao = mockk<UsuarioDao>(relaxed = true)
-        val api = mockk<UsuarioApi>()
-        val repo = UsuarioRepository(dao, api)
+        val repo = UsuarioRepository(dao)
 
-        coEvery { api.login(LoginRequest("admin", "1234")) } returns
-                UsuarioDto(id = 1, nombre = "Administrador", usuario = "admin", perfil = "ADMIN")
+        coEvery { dao.iniciarSesion("admin", "1234") } returns
+                UsuarioEntity(1, "Administrador", "admin", "1234", "ADMIN")
 
         val user = repo.iniciarSesion("admin", "1234")
         assertNotNull(user)
         assertEquals("ADMIN", user?.perfil)
 
-        // Simula caída de red -> fallback a Room
-        coEvery { api.login(any()) } throws RuntimeException("Sin red")
-        coEvery { dao.iniciarSesion("docente", "1234") } returns
-                UsuarioEntity(2, "Docente", "docente", "1234", "DOCENTE")
-
-        val offlineUser = repo.iniciarSesion("docente", "1234")
-        assertEquals("DOCENTE", offlineUser?.perfil)
+        // Simula credenciales inválidas o usuario no encontrado en Room
+        coEvery { dao.iniciarSesion("docente", "1234") } returns null
+        val fallbackUser = repo.iniciarSesion("docente", "1234")
+        assertNull(fallbackUser)
     }
 
     @Test
