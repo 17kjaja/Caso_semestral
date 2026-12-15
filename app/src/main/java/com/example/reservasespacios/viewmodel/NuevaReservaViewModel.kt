@@ -13,11 +13,16 @@ import com.example.reservasespacios.data.repository.FeriadosRepository
 import com.example.reservasespacios.data.repository.ReservaRepository
 import com.example.reservasespacios.domain.validation.ReservaValidator
 import com.example.reservasespacios.util.SesionActual
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 
 data class NuevaReservaUiState(
@@ -54,7 +59,9 @@ class NuevaReservaViewModel(application: Application) : AndroidViewModel(applica
 
     fun cargarEspacio(id: Int) {
         viewModelScope.launch {
-            val espacio = espacioRepository.obtenerPorId(id)
+            val espacio = withContext(Dispatchers.IO) {
+                espacioRepository.obtenerPorId(id)
+            }
             _uiState.update { it.copy(espacio = espacio) }
         }
     }
@@ -117,45 +124,70 @@ class NuevaReservaViewModel(application: Application) : AndroidViewModel(applica
         val fin = ReservaValidator.parseHora(e.horaFin)?.toString() ?: return
         val fecha = e.fecha.trim()
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(mostrarConfirmacion = false, cargando = true) }
-
-            val feriado = try {
-                feriadosRepository.feriadoDe(fecha)
-            } catch (_: Exception) {
-                null
+        if (espacio.estado != "DISPONIBLE") {
+            _uiState.update {
+                it.copy(
+                    mostrarConfirmacion = false,
+                    errorGeneral = "El espacio no está disponible para reservas"
+                )
             }
+            return
+        }
 
-            val mensajeError = when {
-                espacio.estado != "DISPONIBLE" ->
-                    "El espacio no está disponible para reservas"
-                feriado != null ->
-                    "No se puede reservar en día feriado (${feriado.localName})"
-                bloqueoRepository.hayBloqueo(espacio.id, fecha, inicio, fin) ->
-                    "El espacio está bloqueado en ese horario"
-                reservaRepository.hayTraslape(espacio.id, fecha, inicio, fin) ->
-                    "Ya existe una reserva para ese espacio en ese horario"
-                else -> null
+        viewModelScope.launch {
+            _uiState.update { it.copy(mostrarConfirmacion = false, cargando = true, errorGeneral = null) }
+
+            val mensajeError = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val feriadoDeferred = async {
+                        try {
+                            withTimeoutOrNull(1200L) {
+                                feriadosRepository.feriadoDe(fecha)
+                            }
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    val bloqueoDeferred = async {
+                        bloqueoRepository.hayBloqueo(espacio.id, fecha, inicio, fin)
+                    }
+                    val traslapeDeferred = async {
+                        reservaRepository.hayTraslape(espacio.id, fecha, inicio, fin)
+                    }
+
+                    val feriado = feriadoDeferred.await()
+                    val hayBloqueo = bloqueoDeferred.await()
+                    val hayTraslape = traslapeDeferred.await()
+
+                    when {
+                        feriado != null -> "No se puede reservar en día feriado (${feriado.localName})"
+                        hayBloqueo -> "El espacio está bloqueado en ese horario"
+                        hayTraslape -> "Ya existe una reserva para ese espacio en ese horario"
+                        else -> null
+                    }
+                }
             }
 
             if (mensajeError != null) {
                 _uiState.update { it.copy(cargando = false, errorGeneral = mensajeError) }
             } else {
-                reservaRepository.crear(
-                    reserva = ReservaEntity(
-                        espacioId = espacio.id,
-                        usuarioId = SesionActual.usuarioId,
-                        fecha = fecha,
-                        horaInicio = inicio,
-                        horaFin = fin,
-                        actividad = e.actividad.trim(),
-                        cursoGrupo = e.cursoGrupo.trim(),
-                        asistentes = e.asistentes.trim().toInt(),
-                        observaciones = e.observaciones.trim(),
-                        fechaCreacion = LocalDate.now().toString()
-                    ),
-                    espacioNombre = espacio.nombre
-                )
+                withContext(Dispatchers.IO) {
+                    reservaRepository.crear(
+                        reserva = ReservaEntity(
+                            espacioId = espacio.id,
+                            usuarioId = SesionActual.usuarioId,
+                            fecha = fecha,
+                            horaInicio = inicio,
+                            horaFin = fin,
+                            actividad = e.actividad.trim(),
+                            cursoGrupo = e.cursoGrupo.trim(),
+                            asistentes = e.asistentes.trim().toInt(),
+                            observaciones = e.observaciones.trim(),
+                            fechaCreacion = LocalDate.now().toString()
+                        ),
+                        espacioNombre = espacio.nombre
+                    )
+                }
                 _uiState.update { it.copy(cargando = false, guardadoExitoso = true) }
             }
         }

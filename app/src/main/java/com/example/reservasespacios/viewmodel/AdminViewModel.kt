@@ -11,6 +11,7 @@ import com.example.reservasespacios.data.repository.ReservaRepository
 import com.example.reservasespacios.domain.validation.ReservaValidator
 import com.example.reservasespacios.util.NotificacionHelper
 import com.example.reservasespacios.util.SesionActual
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 data class AdminUiState(
@@ -57,30 +59,30 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
     fun confirmarAprobar() {
         val reserva = _uiState.value.reservaAAprobar ?: return
+        val adminId = SesionActual.usuarioId
+        val hoy = LocalDate.now().toString()
+        val mensaje = "${reserva.espacioNombre} el ${reserva.reserva.fecha} " +
+                "de ${reserva.reserva.horaInicio} a ${reserva.reserva.horaFin}"
+
         viewModelScope.launch {
-            repository.resolver(
-                id = reserva.reserva.id,
-                estado = "ACEPTADA",
-                justificacion = "",
-                adminId = SesionActual.usuarioId,
-                fecha = LocalDate.now().toString()
-            )
-
-            val mensaje = "${reserva.espacioNombre} el ${reserva.reserva.fecha} " +
-                    "de ${reserva.reserva.horaInicio} a ${reserva.reserva.horaFin}"
-
-            // Aviso dentro de la app para el solicitante
-            notificacionRepository.crear(
-                NotificacionEntity(
-                    usuarioId = reserva.reserva.usuarioId,
-                    titulo = "Solicitud aprobada",
-                    mensaje = mensaje,
-                    fecha = LocalDate.now().toString()
+            withContext(Dispatchers.IO) {
+                repository.resolver(
+                    id = reserva.reserva.id,
+                    estado = "ACEPTADA",
+                    justificacion = "",
+                    adminId = adminId,
+                    fecha = hoy
                 )
-            )
-            // Notificación del sistema (recurso nativo)
+                notificacionRepository.crear(
+                    NotificacionEntity(
+                        usuarioId = reserva.reserva.usuarioId,
+                        titulo = "Solicitud aprobada",
+                        mensaje = mensaje,
+                        fecha = hoy
+                    )
+                )
+            }
             NotificacionHelper.mostrar(getApplication(), "Solicitud aprobada", mensaje)
-
             _uiState.update { AdminUiState() }
         }
     }
@@ -95,28 +97,31 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        val justificacionLimpia = estado.justificacion.trim()
+        val adminId = SesionActual.usuarioId
+        val hoy = LocalDate.now().toString()
+        val mensaje = "${reserva.espacioNombre} el ${reserva.reserva.fecha}. " +
+                "Motivo: $justificacionLimpia"
+
         viewModelScope.launch {
-            repository.resolver(
-                id = reserva.reserva.id,
-                estado = "RECHAZADA",
-                justificacion = estado.justificacion.trim(),
-                adminId = SesionActual.usuarioId,
-                fecha = LocalDate.now().toString()
-            )
-
-            val mensaje = "${reserva.espacioNombre} el ${reserva.reserva.fecha}. " +
-                    "Motivo: ${estado.justificacion.trim()}"
-
-            notificacionRepository.crear(
-                NotificacionEntity(
-                    usuarioId = reserva.reserva.usuarioId,
-                    titulo = "Solicitud rechazada",
-                    mensaje = mensaje,
-                    fecha = LocalDate.now().toString()
+            withContext(Dispatchers.IO) {
+                repository.resolver(
+                    id = reserva.reserva.id,
+                    estado = "RECHAZADA",
+                    justificacion = justificacionLimpia,
+                    adminId = adminId,
+                    fecha = hoy
                 )
-            )
+                notificacionRepository.crear(
+                    NotificacionEntity(
+                        usuarioId = reserva.reserva.usuarioId,
+                        titulo = "Solicitud rechazada",
+                        mensaje = mensaje,
+                        fecha = hoy
+                    )
+                )
+            }
             NotificacionHelper.mostrar(getApplication(), "Solicitud rechazada", mensaje)
-
             _uiState.update { AdminUiState() }
         }
     }
